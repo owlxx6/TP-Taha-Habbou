@@ -1,0 +1,5 @@
+# Unit tests with coverage
+go test . -count=1 -cover
+
+# API tests (the API must be available on http://localhost:8080)
+go test ./test/apitests -count=1 -v

@@ -1,9 +1,12 @@
 package apitests
 
-import "bytes"
-import "encoding/json"
-import "net/http"
-import "time"
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"os"
+	"time"
+)
 
 type CatModel struct {
 	Name      string `json:"name"`
@@ -12,23 +15,35 @@ type CatModel struct {
 	Color     string `json:"color,omitempty"`
 }
 
-var baseUrl = "http://localhost:8080/api"
+var baseURL = getBaseURL()
+
+// getBaseURL keeps localhost as the default while allowing another API URL
+// to be supplied by a CI environment.
+func getBaseURL() string {
+	if value := os.Getenv("API_BASE_URL"); value != "" {
+		return value
+	}
+	return "http://localhost:8080/api"
+}
 
 // Global client with a proper timeout
 var client = &http.Client{Timeout: 10 * time.Second}
 
 // Wrapper to HTTP API calls, does the error handling and JSON decoding
 func call(method, path string, reqBody any, code *int, result any) error {
-
 	jsonBody, err := json.Marshal(reqBody)
 	if err != nil {
 		return err
 	}
 
-	req, _ := http.NewRequest(method, baseUrl + path,  bytes.NewBuffer(jsonBody))
+	req, err := http.NewRequest(method, baseURL+path, bytes.NewBuffer(jsonBody))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
 
-    // send the request
-    res, err := client.Do(req)
+	// Send the request.
+	res, err := client.Do(req)
 	if err != nil {
 		return err
 	}
